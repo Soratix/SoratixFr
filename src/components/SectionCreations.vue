@@ -282,8 +282,13 @@ function statusClass(status: ToolStatus): string {
   opacity: 1;
 }
 
-.card-action:hover {
+/* Sélecteur plus spécifique que .custom-button:hover (main.css, chargé après en production) :
+   un transform ou un filter sur le lien réduirait la zone cliquable du stretched-link à
+   la taille du bouton. */
+.creation-card .card-action:hover,
+.creation-card .card-action:focus-visible {
   transform: none;
+  filter: none;
   border-color: rgba(0, 255, 195, 0.6);
 }
 

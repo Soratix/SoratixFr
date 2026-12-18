@@ -62,8 +62,10 @@ useParticles(canvasRef, hostRef)
   border-color: rgba(0, 255, 195, 0.3);
 }
 
-.hero-cta:hover {
+/* Plus spécifique que .custom-button:hover (main.css, chargé après en production). */
+.hero-section .hero-cta:hover {
   transform: none;
+  filter: none;
   border-color: #00ffc3;
   box-shadow: 0 0 8px rgba(0, 255, 195, 0.4);
 }
