@@ -1,88 +1,108 @@
 <template>
-  <section id="accueil" class="hero-section hub-section">
+  <section id="accueil" ref="hostRef" class="hero-section hub-section">
+    <canvas ref="canvasRef" class="hero-particles" aria-hidden="true"></canvas>
+
     <div class="container content">
       <h1 class="display-3 fw-bold text-gradient mb-5">Soratix.fr</h1>
-      <p class="lead text-secondary">Bienvenue sur mon hub créatif — outils, projets et expérimentations</p>
+      <p class="lead hero-subtitle">
+        Bienvenue sur mon hub créatif — outils, projets et expérimentations
+      </p>
+      <button type="button" class="custom-button live hero-cta mt-4" @click="emit('explore')">
+        Voir mes créations
+      </button>
     </div>
+
+    <button
+      type="button"
+      class="hero-arrow"
+      aria-label="Descendre vers les créations"
+      @click="emit('explore')"
+    >
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+        <path
+          d="M6 9l6 6 6-6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
   </section>
 </template>
 
-<script setup>
-import { onMounted, onBeforeUnmount, ref } from 'vue'
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useParticles } from '@/composables/useParticles'
 
-const particleTimeouts = []
-const particles = []
-const mountTimeouts = []
-const isUnmounted = ref(false)
+const emit = defineEmits<{ explore: [] }>()
 
-const createParticle = () => {
-  if (isUnmounted.value) return
+const hostRef = ref<HTMLElement | null>(null)
+const canvasRef = ref<HTMLCanvasElement | null>(null)
 
-  const heroSection = document.getElementById("accueil")
-  if (!heroSection) return
+useParticles(canvasRef, hostRef)
+</script>
 
-  const particle = document.createElement('div')
-  particle.classList.add('particle')
-
-  const size = Math.random() * 8 + 2
-  particle.style.width = `${size}px`
-  particle.style.height = `${size}px`
-
-  let x = Math.random() * heroSection.clientWidth
-  let y = Math.random() * heroSection.clientHeight
-
-  particle.style.left = '0px'
-  particle.style.top = '0px'
-  particle.style.transform = `translate(${x}px, ${y}px)`
-
-  heroSection.appendChild(particle)
-
-  let dx = (Math.random() - 0.5) * 1.5
-  let dy = (Math.random() - 0.5) * 1.5
-
-  const move = () => {
-    if (isUnmounted.value) return
-
-    x += dx
-    y += dy
-
-    if (x < 0 || x > heroSection.clientWidth) dx *= -1
-    if (y < 0 || y > heroSection.clientHeight) dy *= -1
-
-    particle.style.transform = `translate(${x}px, ${y}px)`
-    requestAnimationFrame(move)
-  }
-
-  requestAnimationFrame(move)
-
-  const timeoutId = setTimeout(() => {
-    if (!isUnmounted.value) {
-      particle.remove()
-      const index = particles.indexOf(particle)
-      if (index !== -1) particles.splice(index, 1)
-      createParticle()
-    }
-  }, 15000)
-
-  particles.push(particle)
-  particleTimeouts.push(timeoutId)
+<style scoped>
+.hero-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-onMounted(() => {
-  isUnmounted.value = false
-  for (let i = 0; i < 100; i++) {
-    const id = setTimeout(() => createParticle(), i * 100)
-    mountTimeouts.push(id)
-  }
-})
+.hero-subtitle {
+  color: #b8b3c9;
+}
 
-onBeforeUnmount(() => {
-  isUnmounted.value = true
-  mountTimeouts.forEach(clearTimeout)
-  mountTimeouts.length = 0
-  particleTimeouts.forEach(clearTimeout)
-  particleTimeouts.length = 0
-  particles.forEach((particle) => particle.remove())
-  particles.length = 0
-})
-</script>
+.hero-cta {
+  opacity: 1;
+  border-color: rgba(0, 255, 195, 0.3);
+}
+
+.hero-cta:hover {
+  transform: none;
+  border-color: #00ffc3;
+  box-shadow: 0 0 8px rgba(0, 255, 195, 0.4);
+}
+
+.hero-arrow {
+  position: absolute;
+  bottom: 5rem; /* au-dessus de la barre du bas fixe */
+  left: 50%;
+  z-index: 4;
+  translate: -50% 0;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #ebd6f8;
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+  animation: hero-arrow-pulse 2s ease-in-out infinite;
+}
+
+.hero-arrow:hover,
+.hero-arrow:focus-visible {
+  opacity: 1;
+}
+
+@keyframes hero-arrow-pulse {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-arrow {
+    animation: none;
+  }
+}
+</style>
