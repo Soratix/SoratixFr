@@ -29,7 +29,7 @@
 
 ---
 
-### Tâche 1 : nettoyage du chargement global
+### Task 1: nettoyage du chargement global
 
 **Files :**
 - Modify : `src/main.ts`, `src/assets/main.css`
@@ -40,7 +40,7 @@
 - [ ] **Étape 4 :** `pnpm type-check` puis `pnpm build` → aucune erreur.
 - [ ] **Étape 5 :** commit `perf: retire Bootstrap JS, police système, CSS mort`.
 
-### Tâche 2 : structure page unique et navigation qui suit le défilement
+### Task 2: structure page unique et navigation qui suit le défilement
 
 **Files :**
 - Create : `src/composables/useActiveSection.ts`
@@ -62,7 +62,7 @@
 - [ ] **Étape 5 :** navigateur (`pnpm dev`) : défiler change l'état actif et l'adresse (`/` ↔ `/#creations`) ; cliquer « Créations » fait défiler ; ouvrir directement `/#creations` arrive sur les créations ; « Retour » du navigateur ne fait pas reculer section par section ; la dernière carte reste visible au-dessus de la barre.
 - [ ] **Étape 6 :** commit `feat: page unique, navigation qui suit le défilement`.
 
-### Tâche 3 : accueil — appel à l'action et particules sur canvas
+### Task 3: accueil — appel à l'action et particules sur canvas
 
 **Files :**
 - Create : `src/composables/useParticles.ts`
@@ -85,7 +85,7 @@
 - [ ] **Étape 5 :** navigateur : rendu des particules équivalent à l'ancien ; onglet Performance ou `requestAnimationFrame` : une seule boucle, arrêtée quand on est sur les créations ; redimensionner → canvas net, sans étirement ; en mode mobile (375 px) → moins de points ; en mouvement réduit émulé → points fixes.
 - [ ] **Étape 6 :** commit `feat: accueil avec appel à l'action, particules sur canvas`.
 
-### Tâche 4 : créations — filtres, grille sans pagination, cartes
+### Task 4: créations — filtres, grille sans pagination, cartes
 
 **Files :**
 - Modify : `src/components/SectionCreations.vue`
@@ -103,7 +103,7 @@
 - [ ] **Étape 7 :** navigateur : « Tout » sélectionné par défaut ; Tab + Entrée sur un filtre fonctionne ; changer de filtre fait un fondu ; cliquer n'importe où sur une carte ouvre le site, « Code » ouvre le dépôt ; catégorie vide → message ; fantômes visibles en limitant le réseau (throttling).
 - [ ] **Étape 8 :** commit `feat: créations sans pagination, filtres accessibles, cartes cliquables`.
 
-### Tâche 5 : vérification finale
+### Task 5: vérification finale
 
 - [ ] **Étape 1 :** `pnpm build` → OK.
 - [ ] **Étape 2 :** navigateur : `/admin` et `/nimporte-quoi` s'affichent comme avant ; parcours complet sur ordinateur (1280 px) et mobile (375 px) ; aucune erreur dans la console.
