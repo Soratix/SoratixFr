@@ -16,6 +16,9 @@ Le seul fichier **jamais** envoyé ni supprimé par le déploiement :
 | ------------------------ | ----------------------------- | ------------------- |
 | `api/discord/config.php` | identifiants Discord (secret) | à la main, une fois |
 
+Les créations et catégories modifiées depuis `/admin` ne sont pas dans le dépôt : elles sont
+enregistrées sur le VPS, dans `/srv/www/soratix.fr-data/` (voir « Données de l'admin »).
+
 ## Mise en place (une fois)
 
 Prérequis : l'installation de `Sites/vps-infra` (Caddy, PHP-FPM, dossier `/srv/www/soratix.fr`).
@@ -82,3 +85,31 @@ ensuite être supprimée du PC : elle n'est utile qu'à GitHub (en cas de perte,
 
 Le `redirect_uri` de `config.php` (`https://soratix.fr/api/discord/callback.php`) ne change pas :
 rien à modifier dans le Discord Developer Portal.
+
+### 5. Dossier des données de l'admin
+
+Sur le VPS (une fois) : dossier **à côté** du site, où seul PHP (`www-data`) peut écrire.
+
+```bash
+sudo install -d -o www-data -g www-data -m 750 /srv/www/soratix.fr-data
+```
+
+Hors de `/srv/www/soratix.fr` : Caddy ne le sert pas et le déploiement (`rsync --delete`) n'y
+touche jamais. Un autre emplacement se règle avec la clé `data_dir` de `config.php`.
+
+## Données de l'admin
+
+- `/srv/www/soratix.fr-data/tools.json` : créations et catégories affichées sur le site, écrites
+  par `api/hub/save.php` à chaque enregistrement dans `/admin`. Lues par `api/hub/data.php`.
+- Tant que ce fichier n'existe pas (ou s'il est illisible), le site affiche le `tools.json` du
+  dépôt (`public/tools.json`), qui ne sert plus que de données de départ.
+- `/srv/www/soratix.fr-data/backups/` : la version précédente à chaque enregistrement
+  (`tools-AAAAMMJJ-HHMMSS.json`, heure de PHP, UTC par défaut), les 7 dernières sont gardées.
+
+Revenir à une sauvegarde (sur le VPS) :
+
+```bash
+ls /srv/www/soratix.fr-data/backups/
+sudo -u www-data cp /srv/www/soratix.fr-data/backups/tools-AAAAMMJJ-HHMMSS.json /srv/www/soratix.fr-data/tools.json
+```
+
