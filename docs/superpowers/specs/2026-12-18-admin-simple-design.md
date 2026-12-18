@@ -40,7 +40,7 @@ résultat en ligne immédiatement, sans étape manuelle et sans complexité inut
 - Tant que le fichier n'existe pas, la lecture renvoie le `tools.json` déployé avec le site : le
   premier enregistrement crée le fichier.
 - Écriture atomique (fichier temporaire puis `rename`), sous verrou. Avant d'écrire, la version
-  en place est copiée dans `backups/tools-AAAAMMJJ-HHMMSS.json` ; on garde les 30 dernières.
+  en place est copiée dans `backups/tools-AAAAMMJJ-HHMMSS.json` ; on garde les 7 dernières.
 
 ## API (choix de Claude)
 
