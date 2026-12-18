@@ -15,7 +15,8 @@ export function useActiveSection(ids: readonly string[]): {
 
   function scrollTo(id: string, instant = false) {
     document.getElementById(id)?.scrollIntoView({
-      behavior: instant || prefersReducedMotion() ? 'auto' : 'smooth',
+      // 'instant' et non 'auto' : 'auto' suivrait le scroll-behavior: smooth du CSS.
+      behavior: instant || prefersReducedMotion() ? 'instant' : 'smooth',
       block: 'start',
     })
   }
@@ -31,10 +32,15 @@ export function useActiveSection(ids: readonly string[]): {
     // Une ligne fine au milieu de l'écran : la section qui la traverse est la section active,
     // quelle que soit sa hauteur.
     observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) active.value = entry.target.id
-        }
+      () => {
+        // On relit la position réelle plutôt que l'ordre des entrées, qui peut être périmé
+        // quand plusieurs sections changent dans le même lot.
+        const middle = window.innerHeight / 2
+        const current = ids.find((id) => {
+          const rect = document.getElementById(id)?.getBoundingClientRect()
+          return rect !== undefined && rect.top <= middle && rect.bottom > middle
+        })
+        if (current) active.value = current
       },
       { rootMargin: '-50% 0px -50% 0px' },
     )
