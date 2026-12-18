@@ -3,17 +3,23 @@
 =========================== */
 
 html, body, #app {
-  height: 100%;
+  min-height: 100%;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
   background-color: #14102A;
-  font-family: 'Inter', sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 html {
   scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -42,74 +48,6 @@ body {
 }
 
 /* ===========================
-   PARTICULES DYNAMIQUES
-=========================== */
-
-.particle {
-  position: absolute;
-  left: 0;
-  top: 0;
-  background-color: rgba(89, 19, 110, 0.7);
-  border-radius: 50%;
-  pointer-events: none;
-  opacity: 0;
-  animation: fadeIn 2s ease-out forwards, fadeOut 15s forwards;
-  will-change: transform;
-}
-
-/* Effet d'apparition (fade-in) */
-@keyframes fadeIn {
-  0% {
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-/* Effet de disparition (fade-out) */
-@keyframes fadeOut {
-  0% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 0.5;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-/* ===========================
-   ANIMATION TRANSITION
-=========================== */
-
-/* Transition pour le fade-in et fade-out */
-.fade-enter-active, .fade-leave-active {
-  transition: opacity 0.6s ease, transform 0.6s ease;
-}
-
-.fade-enter-from {
-  opacity: 0;
-  transform: translateY(20px);
-}
-
-.fade-enter-to {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.fade-leave-from {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.fade-leave-to {
-  opacity: 0;
-  transform: translateY(20px);
-}
-
-/* ===========================
  SECTION CREATIONS
 =========================== */
 
@@ -130,35 +68,6 @@ body {
   flex: 1 0 auto;
 }
 
-/* ===========================
- SECTION PROJECTS (legacy)
-=========================== */
-
-#projects-list{
-  margin-top: 20px;
-}
-
-#projects {
-  flex: 1 0 auto; /* Permet à la section de grandir sans pousser le footer */
-}
-
-/* Empêche la pagination de sortir de l'écran */
-#pagination {
-  margin-top: auto;
-  padding-top: 1rem;
-}
-
-#pagination button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Pagination responsive */
-#pagination .btn {
-  min-width: 40px;
-  padding: 0.5rem 0.75rem;
-}
-
 /* Empêche les cards de déborder */
 .card {
   height: 100%;
@@ -169,14 +78,6 @@ body {
   flex-direction: column;
   justify-content: space-between;
   height: 100%;
-}
-
-/* Responsive card sizing */
-@media (min-width: 992px) {
-  .col-lg-2 {
-    flex: 0 0 auto;
-    width: 16.666667%; /* 6 colonnes = 100% / 6 = 16.66% */
-  }
 }
 
 /* Style des icônes technos */
@@ -191,7 +92,6 @@ body {
 /* Effet au survol, mais uniquement si non active */
 .tech-icon-wrapper:hover:not(.active) {
 opacity: 0.9;
-transform: scale(1.05);
 filter: brightness(1.2);
 background-color: rgba(255, 255, 255, 0.05); /* léger fond au survol */
 border: 1px solid rgba(0, 255, 195, 0.3); /* bordure légère */
@@ -200,7 +100,6 @@ border: 1px solid rgba(0, 255, 195, 0.3); /* bordure légère */
 /* Si active : glow + bordure accentuée */
 .tech-icon-wrapper.active {
 opacity: 1;
-transform: scale(1.1);
 border: 1px solid #00ffc3;
 box-shadow: 0 0 8px rgba(0, 255, 195, 0.4);
 background-color: rgba(0, 255, 195, 0.05);
