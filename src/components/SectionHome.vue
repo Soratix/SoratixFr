@@ -1,5 +1,5 @@
 <template>
-  <section id="hero" class="hero-section hub-section">
+  <section id="accueil" class="hero-section hub-section">
     <div class="container content">
       <h1 class="display-3 fw-bold text-gradient mb-5">Soratix.fr</h1>
       <p class="lead text-secondary">Bienvenue sur mon hub créatif — outils, projets et expérimentations</p>
@@ -18,7 +18,7 @@ const isUnmounted = ref(false)
 const createParticle = () => {
   if (isUnmounted.value) return
 
-  const heroSection = document.getElementById('hero')
+  const heroSection = document.getElementById("accueil")
   if (!heroSection) return
 
   const particle = document.createElement('div')
