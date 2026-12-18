@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+# API de connexion : rien à explorer. (/admin n'est pas bloqué ici exprès : un robot doit pouvoir
+# lire l'en-tête « noindex » renvoyé par le serveur, sinon l'adresse pourrait quand même être listée.)
+Disallow: /api/
 
 Sitemap: https://soratix.fr/sitemap.xml

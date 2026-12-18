@@ -14,32 +14,14 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
+import { useNoIndex } from '@/composables/useNoIndex'
 
 const route = useRoute()
 
-// Les moteurs de recherche ne doivent pas indexer les adresses inexistantes : le serveur renvoie
-// l'application (code 200) pour toute adresse, c'est cette page qui signale l'absence de contenu.
-let robotsMeta: HTMLMetaElement | null = null
-let previousRobots: string | null = null
-
-onMounted(() => {
-  robotsMeta = document.querySelector('meta[name="robots"]')
-  if (!robotsMeta) {
-    robotsMeta = document.createElement('meta')
-    robotsMeta.name = 'robots'
-    document.head.appendChild(robotsMeta)
-  }
-  previousRobots = robotsMeta.getAttribute('content')
-  robotsMeta.setAttribute('content', 'noindex')
-  document.title = 'Page introuvable · Soratix.fr'
-})
-
-onBeforeUnmount(() => {
-  if (robotsMeta && previousRobots !== null) robotsMeta.setAttribute('content', previousRobots)
-  document.title = 'Soratix.fr'
-})
+// Le serveur renvoie l'application (code 200) pour toute adresse : c'est cette page qui signale
+// l'absence de contenu, et elle ne doit pas être indexée.
+useNoIndex('Page introuvable · Soratix.fr')
 </script>
 
 <style scoped>

@@ -9,10 +9,8 @@ if (!is_file($configPath)) {
     discord_json(['authenticated' => false, 'error' => 'config'], 503);
 }
 
-discord_start_session();
-
-$user = $_SESSION['discord_user'] ?? null;
-if (!$user) {
+$user = discord_current_user();
+if ($user === null) {
     discord_json(['authenticated' => false], 401);
 }
 

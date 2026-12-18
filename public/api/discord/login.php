@@ -24,5 +24,6 @@ $params = http_build_query([
     'prompt' => 'none',
 ]);
 
+header('Cache-Control: no-store');
 header('Location: https://discord.com/api/oauth2/authorize?' . $params);
 exit;

@@ -42,6 +42,10 @@ if (!$userId || $userId !== (string) $config['allowed_user_id']) {
     discord_redirect('/admin?error=unauthorized');
 }
 
+// Nouvel identifiant de session dès la connexion : un identifiant obtenu avant (par un tiers)
+// ne donne jamais accès à la session connectée.
+session_regenerate_id(true);
+$_SESSION['login_at'] = time();
 $_SESSION['discord_user'] = [
     'id' => $userId,
     'username' => $user['username'] ?? 'unknown',

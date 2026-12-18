@@ -330,6 +330,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useNoIndex } from '@/composables/useNoIndex'
 import { useRoute, useRouter } from 'vue-router'
 import {
   loadHubData,
@@ -411,6 +412,9 @@ const toolForm = reactive<ToolDraft>(emptyToolForm())
 const categoryForm = reactive<CategoryDraft>(emptyCategoryForm())
 
 const categoryIconPreview = computed(() => resolveCategoryIcon(categoryForm.icon))
+
+// Page privée : jamais indexée par les moteurs de recherche.
+useNoIndex('Admin · Soratix.fr')
 
 onMounted(async () => {
   const error = typeof route.query.error === 'string' ? route.query.error : null
