@@ -19,14 +19,13 @@ const { active, scrollTo } = useActiveSection(['accueil', 'creations'])
 </script>
 
 <style scoped>
-/* La barre du bas est fixe : on réserve sa hauteur pour qu'elle ne masque jamais le contenu. */
-.hub-content {
-  padding-bottom: 4rem;
-}
-
+/* Les créations remplissent exactement l'écran. La place de la barre du bas (fixe) est réservée
+   à l'intérieur de la section (box-sizing: border-box), et non sous elle : sinon la page
+   défilait de 4rem de trop une fois arrivée aux créations. */
 .hub-content :deep(#creations) {
+  box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
-  scroll-margin-top: 0;
+  padding-bottom: 4rem !important; /* l'emporte sur py-4 de Bootstrap */
 }
 </style>
