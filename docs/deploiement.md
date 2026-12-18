@@ -7,7 +7,7 @@ Le site est hébergé sur le VPS (`ssh vps`), servi par le Caddy frontal (dépô
 - `https://soratix.fr/ffxiv/repo.json` redirige vers le `repo.json` du dépôt GitHub ActionLangSwap
   (ancienne URL du repo Dalamud, gérée dans le Caddyfile du frontal).
 
-Un push sur `Master` (ou un lancement manuel dans l'onglet **Actions**) compile le site et
+Un push sur `main` (ou un lancement manuel dans l'onglet **Actions**) compile le site et
 l'envoie sur le VPS par `rsync` sur SSH (`.github/workflows/deploy.yml`).
 
 Le seul fichier **jamais** envoyé ni supprimé par le déploiement :
