@@ -9,4 +9,6 @@ return [
     'allowed_user_id' => 'VOTRE_DISCORD_USER_ID',
     'redirect_uri' => 'https://soratix.fr/api/discord/callback.php',
     'site_url' => 'https://soratix.fr',
+    // Facultatif : dossier où l'admin enregistre les créations (hors du dossier du site).
+    // 'data_dir' => '/srv/www/soratix.fr-data',
 ];
