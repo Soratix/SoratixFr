@@ -1,40 +1,30 @@
-import { ref, readonly } from 'vue'
+import { ref } from 'vue'
 import type { Category, CategoryDraft, Tool, ToolsData, ToolDraft } from '@/types/tool'
-import { getFaviconURL } from '@/utils/siteIcon'
 
-const STORAGE_KEY = 'soratix-hub-data'
 const BASE_DOMAIN = 'soratix.fr'
+const DATA_URL = '/api/hub/data.php'
+const SAVE_URL = '/api/hub/save.php'
+// Repli quand l'API PHP n'est pas servie (pnpm dev) : données livrées avec le site.
+const FALLBACK_URL = '/tools.json'
+// Anciennes copies locales de l'admin (avant l'enregistrement sur le serveur), effacées au chargement.
+const LEGACY_STORAGE_KEYS = ['soratix-hub-data', 'soratix-tools-override']
 
-const DEFAULT_CATEGORIES: Category[] = [
-  { key: 'web', label: 'Internet', icon: 'web' },
-  { key: 'android', label: 'Android', icon: 'android' },
-]
-
-const categories = ref<Category[]>([...DEFAULT_CATEGORIES])
+const categories = ref<Category[]>([])
 const tools = ref<Tool[]>([])
 const loaded = ref(false)
-const loading = ref(false)
 
-function slugify(value: string): string {
+export type SaveResult =
+  | { ok: true; data: ToolsData }
+  | { ok: false; status: number; message: string }
+
+export function slugify(value: string): string {
   return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
-}
-
-function normalizeTool(raw: Tool & { tech?: string }): Tool {
-  return {
-    ...raw,
-    category: raw.category ?? raw.tech ?? 'web',
-  }
-}
-
-function normalizeData(data: Partial<ToolsData>): ToolsData {
-  return {
-    categories: data.categories?.length ? data.categories : [...DEFAULT_CATEGORIES],
-    tools: (data.tools ?? []).map((tool) => normalizeTool(tool as Tool & { tech?: string })),
-  }
 }
 
 export function buildToolUrl(subdomain: string): string {
@@ -44,65 +34,88 @@ export function buildToolUrl(subdomain: string): string {
   return `https://${subdomain.trim()}.${BASE_DOMAIN}`
 }
 
-export { getFaviconURL }
+function normalizeData(data: Partial<ToolsData>): ToolsData {
+  return {
+    categories: data.categories ?? [],
+    tools: (data.tools ?? []).map((tool) => ({
+      ...tool,
+      category: tool.category ?? (tool as Tool & { tech?: string }).tech ?? 'web',
+    })),
+  }
+}
 
-function readLocalOverride(): ToolsData | null {
+function setData(data: ToolsData): void {
+  categories.value = data.categories
+  tools.value = data.tools
+  loaded.value = true
+}
+
+function clearLegacyStorage(): void {
   try {
-    const raw =
-      localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem('soratix-tools-override')
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<ToolsData>
-    return normalizeData(parsed)
+    LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key))
+  } catch {
+    // Stockage indisponible (navigation privée stricte) : rien à effacer.
+  }
+}
+
+async function fetchJson(url: string): Promise<Partial<ToolsData> | null> {
+  try {
+    const response = await fetch(url, { cache: 'no-store' })
+    if (!response.ok || !response.headers.get('content-type')?.includes('json')) return null
+    return (await response.json()) as Partial<ToolsData>
   } catch {
     return null
   }
-}
-
-function persistData(): void {
-  const payload: ToolsData = {
-    categories: categories.value,
-    tools: tools.value,
-  }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload, null, 2))
-}
-
-export function clearLocalOverride(): void {
-  localStorage.removeItem(STORAGE_KEY)
 }
 
 export async function loadHubData(force = false): Promise<ToolsData> {
   if (loaded.value && !force) {
     return { categories: categories.value, tools: tools.value }
   }
+  clearLegacyStorage()
 
-  loading.value = true
-
-  try {
-    const override = readLocalOverride()
-    if (override) {
-      categories.value = override.categories
-      tools.value = override.tools
-      loaded.value = true
-      return override
-    }
-
-    const response = await fetch('/tools.json')
-    if (!response.ok) {
-      throw new Error('Impossible de charger tools.json')
-    }
-
-    const data = normalizeData((await response.json()) as Partial<ToolsData>)
-    categories.value = data.categories
-    tools.value = data.tools
-    loaded.value = true
-    return data
-  } finally {
-    loading.value = false
+  const raw = (await fetchJson(DATA_URL)) ?? (await fetchJson(FALLBACK_URL))
+  if (!raw) {
+    throw new Error('Impossible de charger les créations')
   }
+  const data = normalizeData(raw)
+  setData(data)
+  return data
 }
 
-export function resetHubCache(): void {
-  loaded.value = false
+const SAVE_ERRORS: Record<string, string> = {
+  unauthorized: 'Session expirée, reconnectez-vous.',
+  origin: 'Requête refusée par le serveur.',
+  storage: 'Le serveur n’a pas pu écrire les données.',
+  too_large: 'Données trop volumineuses.',
+}
+
+/** Envoie tout l'état au serveur ; en cas de succès, l'état local devient celui du serveur. */
+export async function saveHubData(next: ToolsData): Promise<SaveResult> {
+  try {
+    const response = await fetch(SAVE_URL, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(next),
+    })
+    const body = (await response.json().catch(() => ({}))) as {
+      data?: ToolsData
+      error?: string
+      message?: string
+    }
+    if (response.ok && body.data) {
+      setData(normalizeData(body.data))
+      return { ok: true, data: body.data }
+    }
+    const message =
+      body.message ??
+      SAVE_ERRORS[body.error ?? ''] ??
+      `Enregistrement impossible (erreur ${response.status}).`
+    return { ok: false, status: response.status, message }
+  } catch {
+    return { ok: false, status: 0, message: 'Serveur injoignable. Vérifiez la connexion.' }
+  }
 }
 
 export function getCategories(): Category[] {
@@ -122,13 +135,18 @@ export function countToolsInCategory(categoryKey: string): number {
 }
 
 export function createToolFromDraft(draft: ToolDraft): Tool {
-  const subdomain = draft.subdomain.trim()
-  const url = draft.url.trim() || buildToolUrl(subdomain)
-  const iconDomain =
-    draft.iconDomain.trim() || (subdomain ? `${subdomain}.${BASE_DOMAIN}` : BASE_DOMAIN)
+  const subdomain = draft.subdomain.trim().toLowerCase()
+  const url = draft.url.trim() || (subdomain ? buildToolUrl(subdomain) : '')
+  let urlHost = ''
+  try {
+    urlHost = url ? new URL(url).hostname : ''
+  } catch {
+    urlHost = ''
+  }
+  const iconDomain = draft.iconDomain.trim() || urlHost || BASE_DOMAIN
 
   return {
-    id: slugify(draft.name) || `tool-${Date.now()}`,
+    id: slugify(draft.name) || `creation-${Date.now()}`,
     name: draft.name.trim(),
     description: draft.description.trim(),
     subdomain,
@@ -141,134 +159,14 @@ export function createToolFromDraft(draft: ToolDraft): Tool {
     status: draft.status,
     public: draft.public,
     iconDomain,
-    repoUrl: draft.repoUrl.trim() || undefined,
+    repoUrl: draft.repoUrl.trim(),
   }
-}
-
-export function addTool(draft: ToolDraft): Tool {
-  const tool = createToolFromDraft(draft)
-  tools.value = [...tools.value, tool]
-  persistData()
-  return tool
-}
-
-export function updateTool(id: string, draft: ToolDraft): Tool | null {
-  const index = tools.value.findIndex((tool) => tool.id === id)
-  if (index === -1) return null
-
-  const updated = { ...createToolFromDraft(draft), id }
-  const next = [...tools.value]
-  next[index] = updated
-  tools.value = next
-  persistData()
-  return updated
-}
-
-export function removeTool(id: string): boolean {
-  const next = tools.value.filter((tool) => tool.id !== id)
-  if (next.length === tools.value.length) return false
-  tools.value = next
-  persistData()
-  return true
 }
 
 export function createCategoryFromDraft(draft: CategoryDraft): Category {
-  const key = slugify(draft.key || draft.label)
   return {
-    key,
+    key: slugify(draft.key || draft.label),
     label: draft.label.trim(),
     icon: draft.icon.trim() || 'web',
-  }
-}
-
-export function addCategory(draft: CategoryDraft): Category | null {
-  const category = createCategoryFromDraft(draft)
-  if (!category.key || categories.value.some((item) => item.key === category.key)) {
-    return null
-  }
-  categories.value = [...categories.value, category]
-  persistData()
-  return category
-}
-
-export function updateCategory(key: string, draft: CategoryDraft): Category | null {
-  const index = categories.value.findIndex((category) => category.key === key)
-  if (index === -1) return null
-
-  const updated = {
-    key,
-    label: draft.label.trim(),
-    icon: draft.icon.trim() || 'web',
-  }
-  const next = [...categories.value]
-  next[index] = updated
-  categories.value = next
-  persistData()
-  return updated
-}
-
-export function removeCategory(key: string): boolean {
-  if (countToolsInCategory(key) > 0) return false
-  const next = categories.value.filter((category) => category.key !== key)
-  if (next.length === categories.value.length) return false
-  categories.value = next
-  persistData()
-  return true
-}
-
-export function exportHubJson(): string {
-  const payload: ToolsData = {
-    categories: categories.value,
-    tools: tools.value,
-  }
-  return JSON.stringify(payload, null, 2)
-}
-
-export function importHubJson(raw: string): boolean {
-  try {
-    const parsed = normalizeData(JSON.parse(raw) as Partial<ToolsData>)
-    categories.value = parsed.categories
-    tools.value = parsed.tools
-    persistData()
-    loaded.value = true
-    return true
-  } catch {
-    return false
-  }
-}
-
-// Backward-compatible aliases
-export const loadTools = loadHubData
-export const resetToolsCache = resetHubCache
-export const exportToolsJson = exportHubJson
-export const importToolsJson = importHubJson
-
-export function useTools() {
-  return {
-    categories: readonly(categories),
-    tools: readonly(tools),
-    loaded: readonly(loaded),
-    loading: readonly(loading),
-    loadHubData,
-    loadTools,
-    resetHubCache,
-    resetToolsCache,
-    getCategories,
-    getPublicTools,
-    getAllTools,
-    addTool,
-    updateTool,
-    removeTool,
-    addCategory,
-    updateCategory,
-    removeCategory,
-    countToolsInCategory,
-    exportHubJson,
-    importHubJson,
-    exportToolsJson,
-    importToolsJson,
-    clearLocalOverride,
-    buildToolUrl,
-    getFaviconURL,
   }
 }
