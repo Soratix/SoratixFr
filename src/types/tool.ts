@@ -1,5 +1,8 @@
 export type ToolStatus = 'live' | 'dev' | 'planned'
 
+/** Icône fournie par le site à la place de celle du domaine (ex. plugins FFXIV). */
+export type IconPreset = '' | 'umbra' | 'dalamud'
+
 export interface Category {
   key: string
   label: string
@@ -17,6 +20,7 @@ export interface Tool {
   status: ToolStatus
   public: boolean
   iconDomain: string
+  iconPreset?: IconPreset
   repoUrl?: string
 }
 
@@ -35,6 +39,7 @@ export interface ToolDraft {
   status: ToolStatus
   public: boolean
   iconDomain: string
+  iconPreset: IconPreset
   repoUrl: string
 }
 

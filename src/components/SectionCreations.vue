@@ -1,13 +1,13 @@
 <template>
   <section class="container-fluid py-4 d-flex flex-column" id="creations">
-    <h2 class="text-center text-gradient fw-bold display-5">Mes créations</h2>
-    <p class="text-center section-subtitle mb-4">
+    <h2 class="text-center text-gradient fw-bold display-5 creations-title">Mes créations</h2>
+    <p class="text-center section-subtitle creations-subtitle mb-4">
       Applications, outils et projets hébergés sur Soratix
     </p>
 
     <div
       v-if="categories.length"
-      class="d-flex justify-content-center flex-wrap gap-4 mt-2 mb-3"
+      class="d-flex justify-content-center flex-wrap gap-4 mt-2 mb-3 creations-filters"
       role="group"
       aria-label="Filtrer par catégorie"
     >
@@ -40,10 +40,8 @@
       </button>
     </div>
 
-    <div v-if="loading" class="row justify-content-center" id="creations-list" aria-hidden="true">
-      <div v-for="n in 4" :key="n" class="col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2 mb-4">
-        <div class="card skeleton-card"></div>
-      </div>
+    <div v-if="loading" class="carousel-skeleton" aria-hidden="true">
+      <div v-for="n in 4" :key="n" class="card skeleton-card"></div>
     </div>
 
     <p v-else-if="loadError" class="text-center section-subtitle py-5" role="status">
@@ -59,67 +57,126 @@
         Aucune création disponible pour cette catégorie.
       </div>
 
-      <div v-else :key="selectedCategory" class="row justify-content-center" id="creations-list">
-        <div
-          v-for="(item, index) in filteredItems"
-          :key="item.id"
-          class="col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2 mb-4"
-        >
-          <div
-            v-reveal
-            class="card text-center creation-card"
-            :style="{ '--reveal-delay': `${Math.min(index, 6) * 40}ms` }"
+      <div v-else :key="selectedCategory" class="carousel" id="creations-list">
+        <div class="carousel-row">
+          <button
+            v-if="pages.length > 1"
+            type="button"
+            class="carousel-arrow"
+            aria-label="Page précédente"
+            :disabled="page === 0"
+            @click="goToPage(page - 1)"
           >
-            <div class="card-body">
-              <h3 class="card-title h4">{{ item.name }}</h3>
-              <SiteIcon
-                :domain="item.iconDomain"
-                :name="item.name"
-                :alt="''"
-                class="mb-3 mx-auto"
-              />
-              <p class="card-text">{{ item.description }}</p>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
 
-              <div class="mb-2">
-                <span v-if="item.subdomain || item.url" class="badge subdomain-badge">
-                  {{ displaySubdomain(item) }}
-                </span>
-                <span class="badge ms-2" :class="statusClass(item.status)">
-                  {{ statusLabel(item.status) }}
-                </span>
-              </div>
-
+          <div
+            ref="viewportRef"
+            class="carousel-viewport"
+            @touchstart.passive="onTouchStart"
+            @touchend="onTouchEnd"
+          >
+            <div class="carousel-track" :style="{ transform: `translateX(${-page * 100}%)` }">
               <div
-                v-if="item.technologies.length"
-                class="d-flex flex-wrap justify-content-center gap-1 mb-3"
+                v-for="(pageItems, pageNumber) in pages"
+                :key="pageNumber"
+                class="carousel-page"
+                :inert="pageNumber !== page"
+                :aria-hidden="pageNumber !== page ? 'true' : undefined"
               >
-                <span v-for="tech in item.technologies" :key="tech" class="badge tech-badge">{{
-                  tech
-                }}</span>
-              </div>
+                <div
+                  v-for="(item, index) in pageItems"
+                  :key="item.id"
+                  class="carousel-slot"
+                  :style="{ flexBasis: slotBasis }"
+                >
+                  <div
+                    v-reveal
+                    class="card text-center creation-card"
+                    :style="{ '--reveal-delay': `${index * 60}ms` }"
+                  >
+                    <div class="card-body">
+                      <h3 class="card-title h4">{{ item.name }}</h3>
+                      <SiteIcon
+                        :domain="item.iconDomain"
+                        :preset="item.iconPreset"
+                        :name="item.name"
+                        :alt="''"
+                        class="mb-3 mx-auto"
+                      />
+                      <p class="card-text">{{ item.description }}</p>
 
-              <div class="d-flex justify-content-center gap-2 mt-auto">
-                <a
-                  v-if="item.url"
-                  :href="item.url"
-                  class="custom-button live card-action stretched-link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Ouvrir
-                </a>
-                <a
-                  v-if="item.repoUrl"
-                  :href="item.repoUrl"
-                  class="custom-button code card-action card-action-secondary"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Code
-                </a>
+                      <div class="mb-2">
+                        <span v-if="displayHost(item)" class="badge subdomain-badge me-2">
+                          {{ displayHost(item) }}
+                        </span>
+                        <span class="badge" :class="statusClass(item.status)">
+                          {{ statusLabel(item.status) }}
+                        </span>
+                      </div>
+
+                      <div
+                        v-if="item.technologies.length"
+                        class="d-flex flex-wrap justify-content-center gap-1 mb-3"
+                      >
+                        <span
+                          v-for="tech in item.technologies"
+                          :key="tech"
+                          class="badge tech-badge"
+                          >{{ tech }}</span
+                        >
+                      </div>
+
+                      <div class="d-flex justify-content-center gap-2">
+                        <a
+                          v-if="item.url"
+                          :href="item.url"
+                          class="custom-button live card-action stretched-link"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Ouvrir
+                        </a>
+                        <a
+                          v-if="item.repoUrl"
+                          :href="item.repoUrl"
+                          class="custom-button code card-action card-action-secondary"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Code
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
+
+          <button
+            v-if="pages.length > 1"
+            type="button"
+            class="carousel-arrow"
+            aria-label="Page suivante"
+            :disabled="page === pages.length - 1"
+            @click="goToPage(page + 1)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        </div>
+
+        <div v-if="pages.length > 1" class="carousel-dots" role="group" aria-label="Pages">
+          <button
+            v-for="(_, pageNumber) in pages"
+            :key="pageNumber"
+            type="button"
+            class="carousel-dot"
+            :class="{ active: pageNumber === page }"
+            :aria-label="`Page ${pageNumber + 1} sur ${pages.length}`"
+            :aria-current="pageNumber === page ? 'true' : undefined"
+            @click="goToPage(pageNumber)"
+          ></button>
         </div>
       </div>
     </Transition>
@@ -147,6 +204,71 @@ const filteredItems = computed(() =>
     : publicItems.value.filter((item) => item.category === selectedCategory.value),
 )
 
+// --- Pages de cartes ----------------------------------------------------------------------------
+// Une seule ligne de cartes : autant qu'il en tient dans la largeur, le reste sur les pages suivantes.
+
+const CARD_MIN_WIDTH = 260
+const CARD_GAP = 24
+const MAX_PER_PAGE = 6
+
+const page = ref(0)
+const perPage = ref(4)
+const viewportRef = ref<HTMLElement | null>(null)
+let resizeObserver: ResizeObserver | null = null
+
+const pages = computed(() => {
+  const chunks: Tool[][] = []
+  for (let i = 0; i < filteredItems.value.length; i += perPage.value) {
+    chunks.push(filteredItems.value.slice(i, i + perPage.value))
+  }
+  return chunks
+})
+
+// Largeur d'une carte : identique sur toutes les pages, même la dernière qui n'est pas pleine.
+const slotBasis = computed(
+  () => `calc((100% - ${(perPage.value - 1) * CARD_GAP}px) / ${perPage.value})`,
+)
+
+function measure(width: number) {
+  const fit = Math.floor((width + CARD_GAP) / (CARD_MIN_WIDTH + CARD_GAP))
+  perPage.value = Math.min(MAX_PER_PAGE, Math.max(1, fit))
+}
+
+watch(pages, (list) => {
+  if (page.value > list.length - 1) page.value = Math.max(0, list.length - 1)
+})
+
+// Le viewport est recréé à chaque changement de filtre (transition) : on suit le nouveau.
+watch(viewportRef, (el, old) => {
+  if (old) resizeObserver?.unobserve(old)
+  if (!el) return
+  resizeObserver ??= new ResizeObserver((entries) => {
+    const entry = entries[entries.length - 1]
+    if (entry) measure(entry.contentRect.width)
+  })
+  resizeObserver.observe(el)
+  measure(el.clientWidth)
+})
+
+function goToPage(target: number) {
+  page.value = Math.min(pages.value.length - 1, Math.max(0, target))
+}
+
+// Balayage sur écran tactile.
+let touchStartX: number | null = null
+
+function onTouchStart(event: TouchEvent) {
+  touchStartX = event.touches[0]?.clientX ?? null
+}
+
+function onTouchEnd(event: TouchEvent) {
+  const endX = event.changedTouches[0]?.clientX
+  if (touchStartX === null || endX === undefined) return
+  const dx = endX - touchStartX
+  touchStartX = null
+  if (Math.abs(dx) > 50) goToPage(page.value + (dx < 0 ? 1 : -1))
+}
+
 // Apparition des cartes quand elles entrent à l'écran : un seul observateur pour toutes,
 // et chaque carte n'est animée qu'une fois. Après un changement de filtre, le fondu de la
 // grille suffit : on n'ajoute pas l'apparition par-dessus, pour rester rapide.
@@ -154,6 +276,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 let filterChanged = false
 watch(selectedCategory, () => {
   filterChanged = true
+  page.value = 0
 })
 let revealObserver: IntersectionObserver | null = null
 
@@ -197,10 +320,17 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   revealObserver?.disconnect()
   revealObserver = null
+  resizeObserver?.disconnect()
+  resizeObserver = null
 })
 
-function displaySubdomain(item: Tool): string {
-  return item.subdomain ? `${item.subdomain}.soratix.fr` : 'soratix.fr'
+/** Domaine affiché sur la carte : celui de l'adresse (vide s'il n'y en a pas). */
+function displayHost(item: Tool): string {
+  try {
+    return item.url ? new URL(item.url).hostname : ''
+  } catch {
+    return ''
+  }
 }
 
 function statusLabel(status: ToolStatus): string {
@@ -227,6 +357,47 @@ function statusClass(status: ToolStatus): string {
 .filter-button:focus-visible {
   outline: 2px solid #00ffc3;
   outline-offset: 2px;
+}
+
+/* Écrans bas ou étroits : en-tête plus compact pour que les cartes et les points tiennent sans défiler. */
+@media (max-height: 800px), (max-width: 575.98px) {
+  .creations-title {
+    font-size: 2rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .creations-subtitle {
+    margin-bottom: 0.5rem !important;
+  }
+
+  .creations-filters {
+    gap: 0.75rem !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  .filter-button {
+    min-width: 4rem;
+    padding: 0.35rem;
+  }
+
+  .filter-button .tech-icon {
+    height: 2rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .creations-subtitle {
+    display: none;
+  }
+
+  .creations-filters {
+    flex-wrap: nowrap !important;
+  }
+
+  .creation-card .card-text {
+    -webkit-line-clamp: 4;
+  }
 }
 
 .filter-all-icon {
@@ -262,9 +433,138 @@ function statusClass(status: ToolStatus): string {
   color: #adb5bd;
 }
 
+/* --- Ligne de cartes en pages --- */
+.carousel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.carousel-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Coupe seulement sur les côtés : l'ombre et le soulèvement des cartes au survol restent visibles. */
+.carousel-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow-x: clip;
+  touch-action: pan-y;
+}
+
+.carousel-track {
+  display: flex;
+  transition: transform 0.65s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.carousel-page {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding: 12px 6px 16px;
+}
+
+.carousel-slot {
+  flex-grow: 0;
+  flex-shrink: 0;
+  display: flex;
+}
+
+.carousel-arrow {
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(235, 214, 248, 0.25);
+  border-radius: 50%;
+  background: rgba(106, 13, 173, 0.2);
+  color: #ebd6f8;
+  cursor: pointer;
+  transition:
+    opacity 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.carousel-arrow svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.carousel-arrow:hover:not(:disabled),
+.carousel-arrow:focus-visible {
+  border-color: #00ffc3;
+  background: rgba(0, 255, 195, 0.12);
+  outline: none;
+}
+
+.carousel-arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.carousel-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(235, 214, 248, 0.3);
+  cursor: pointer;
+  transition:
+    width 0.3s ease,
+    background-color 0.3s ease;
+}
+
+.carousel-dot.active {
+  width: 24px;
+  background: linear-gradient(to right, #ebd6f8, #6a0dad);
+}
+
+.carousel-dot:focus-visible {
+  outline: 2px solid #00ffc3;
+  outline-offset: 2px;
+}
+
+@media (max-width: 575.98px) {
+  .carousel-arrow {
+    display: none;
+  }
+}
+
+/* --- Cartes : toutes de la même taille --- */
 .creation-card {
   position: relative;
-  height: 100%;
+  width: 100%;
+}
+
+/* Titre sur deux lignes au plus, avec la place de deux lignes : les icônes restent alignées. */
+.creation-card .card-title {
+  min-height: 2.4em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.2;
 }
 
 .creation-card:hover,
@@ -280,6 +580,22 @@ function statusClass(status: ToolStatus): string {
 
 .creation-card .card-text {
   color: #c9c4d6;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* La place libre va sous la description : badges et boutons au même niveau sur toutes les cartes.
+   (Pas de flex-grow sur la description : la ligne coupée réapparaîtrait dans la place ajoutée.) */
+.creation-card .card-text + div {
+  margin-top: auto;
+}
+
+@media (max-height: 800px) {
+  .creation-card .card-text {
+    -webkit-line-clamp: 3;
+  }
 }
 
 /* Boutons des cartes : pleine opacité, et le survol change la couleur sans agrandir. */
@@ -340,8 +656,19 @@ function statusClass(status: ToolStatus): string {
 }
 
 /* Cartes fantômes pendant le chargement */
+.carousel-skeleton {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  padding: 0 4rem;
+  overflow: hidden;
+}
+
 .skeleton-card {
-  height: 18rem;
+  flex: 0 1 260px;
+  height: 22rem;
   background: linear-gradient(
     100deg,
     rgba(255, 255, 255, 0.03) 30%,
@@ -367,7 +694,8 @@ function statusClass(status: ToolStatus): string {
   }
 
   .grid-fade-enter-active,
-  .grid-fade-leave-active {
+  .grid-fade-leave-active,
+  .carousel-track {
     transition: none;
   }
 }

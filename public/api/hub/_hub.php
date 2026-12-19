@@ -15,6 +15,7 @@ if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
 const HUB_DEFAULT_DATA_DIR = '/srv/www/soratix.fr-data';
 const HUB_DATA_FILE = 'tools.json';
 const HUB_STATUSES = ['live', 'dev', 'planned'];
+const HUB_ICON_PRESETS = ['umbra', 'dalamud'];
 const HUB_SVG_PREFIX = 'data:image/svg+xml,';
 const HUB_ICON_MAX = 300000;
 
@@ -139,7 +140,12 @@ function hub_validate_tool(mixed $raw, int $index, array $categoryKeys): array
         throw new InvalidArgumentException("« $name » : domaine de l'icône invalide.");
     }
 
-    return [
+    $iconPreset = $raw['iconPreset'] ?? '';
+    if (!is_string($iconPreset) || ($iconPreset !== '' && !in_array($iconPreset, HUB_ICON_PRESETS, true))) {
+        throw new InvalidArgumentException("« $name » : icône inconnue.");
+    }
+
+    $tool = [
         'id' => $id,
         'name' => $name,
         'description' => hub_text($raw, 'description', "« $name » : la description", 300),
@@ -152,6 +158,11 @@ function hub_validate_tool(mixed $raw, int $index, array $categoryKeys): array
         'iconDomain' => $iconDomain,
         'repoUrl' => hub_url($raw, 'repoUrl', "« $name » : le lien du repo"),
     ];
+    // Champ facultatif : absent quand l'icône vient du domaine, pour ne pas changer les données existantes.
+    if ($iconPreset !== '') {
+        $tool['iconPreset'] = $iconPreset;
+    }
+    return $tool;
 }
 
 /**

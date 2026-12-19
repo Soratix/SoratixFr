@@ -185,7 +185,17 @@
                       class="form-control admin-input"
                       :placeholder="derivedIconDomain"
                     />
-                    <small class="text-secondary">Vide : celui de l'adresse.</small>
+                    <small class="text-secondary">Vide : celui de l'adresse, ou du repo s'il n'y en a pas.</small>
+                    <label class="form-label d-block mt-3" for="tool-icon-preset">Icône</label>
+                    <select
+                      id="tool-icon-preset"
+                      v-model="toolForm.iconPreset"
+                      class="form-select admin-input"
+                    >
+                      <option value="">Celle du domaine</option>
+                      <option value="umbra">Umbra</option>
+                      <option value="dalamud">Dalamud</option>
+                    </select>
                   </div>
                 </details>
               </div>
@@ -400,6 +410,7 @@ const emptyToolForm = (): ToolDraft => ({
   status: 'dev',
   public: true,
   iconDomain: '',
+  iconPreset: '',
   repoUrl: '',
 })
 const emptyCategoryForm = (): CategoryDraft => ({ key: '', label: '', icon: 'web' })
@@ -502,6 +513,7 @@ function openEditTool(tool: Tool) {
     status: tool.status,
     public: tool.public,
     iconDomain: '',
+    iconPreset: tool.iconPreset ?? '',
     repoUrl: tool.repoUrl ?? '',
   })
   if (tool.iconDomain !== derivedIconDomain.value) toolForm.iconDomain = tool.iconDomain

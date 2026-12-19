@@ -27,6 +27,15 @@ export function slugify(value: string): string {
     .replace(/^-|-$/g, '')
 }
 
+/** Nom d'hôte d'une adresse, ou vide si elle est vide ou invalide. */
+function hostOf(address: string): string {
+  try {
+    return address ? new URL(address).hostname : ''
+  } catch {
+    return ''
+  }
+}
+
 export function buildToolUrl(subdomain: string): string {
   if (!subdomain.trim()) {
     return `https://${BASE_DOMAIN}`
@@ -137,13 +146,9 @@ export function countToolsInCategory(categoryKey: string): number {
 export function createToolFromDraft(draft: ToolDraft): Tool {
   const subdomain = draft.subdomain.trim().toLowerCase()
   const url = draft.url.trim() || (subdomain ? buildToolUrl(subdomain) : '')
-  let urlHost = ''
-  try {
-    urlHost = url ? new URL(url).hostname : ''
-  } catch {
-    urlHost = ''
-  }
-  const iconDomain = draft.iconDomain.trim() || urlHost || BASE_DOMAIN
+  const repoUrl = draft.repoUrl.trim()
+  // Sans adresse, l'icône vient du lien du repo.
+  const iconDomain = draft.iconDomain.trim() || hostOf(url || repoUrl) || BASE_DOMAIN
 
   return {
     id: slugify(draft.name) || `creation-${Date.now()}`,
@@ -159,7 +164,8 @@ export function createToolFromDraft(draft: ToolDraft): Tool {
     status: draft.status,
     public: draft.public,
     iconDomain,
-    repoUrl: draft.repoUrl.trim(),
+    ...(draft.iconPreset ? { iconPreset: draft.iconPreset } : {}),
+    repoUrl,
   }
 }
 

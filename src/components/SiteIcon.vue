@@ -16,9 +16,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { getSiteIconUrls, getSiteInitial, MIN_ICON_WIDTH } from '@/utils/siteIcon'
+import type { IconPreset } from '@/types/tool'
 
 const props = defineProps<{
   domain: string
+  /** Icône fournie par le site : remplace celle du domaine. */
+  preset?: IconPreset
   name?: string
   alt?: string
 }>()
@@ -30,7 +33,7 @@ const currentSrc = ref('')
 const initial = computed(() => getSiteInitial(props.domain, props.name))
 
 function resetSources() {
-  sources.value = getSiteIconUrls(props.domain)
+  sources.value = props.preset ? [`/icons/${props.preset}.png`] : getSiteIconUrls(props.domain)
   index.value = 0
   currentSrc.value = sources.value[0] ?? ''
 }
@@ -52,7 +55,7 @@ function checkLoaded(event: Event) {
 }
 
 watch(
-  () => props.domain,
+  () => [props.domain, props.preset],
   () => resetSources(),
   { immediate: true },
 )

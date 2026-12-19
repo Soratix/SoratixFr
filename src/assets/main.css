@@ -16,11 +16,6 @@ html {
   scrollbar-gutter: stable;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
 
 body {
   padding-bottom: 0;
@@ -51,19 +46,6 @@ body {
 /* ===========================
  SECTION CREATIONS
 =========================== */
-
-#creations-list {
-  margin-top: 20px;
-}
-
-#creations-list .card {
-  height: auto;
-}
-
-#creations-list .card .card-body {
-  height: auto;
-  justify-content: flex-start;
-}
 
 #creations {
   flex: 1 0 auto;

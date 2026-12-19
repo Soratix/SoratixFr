@@ -62,6 +62,9 @@ check('repoUrl javascript: refusée', is_invalid(with(fn (&$d) => $d['tools'][0]
 check('URL http:// refusée', is_invalid(with(fn (&$d) => $d['tools'][0]['url'] = 'http://soratix.fr')));
 check('repoUrl vide acceptée', !is_invalid(with(fn (&$d) => $d['tools'][0]['repoUrl'] = '')));
 check('url vide acceptée', !is_invalid(with(fn (&$d) => $d['tools'][0]['url'] = '')));
+check('icône Umbra acceptée', !is_invalid(with(fn (&$d) => $d['tools'][0]['iconPreset'] = 'umbra')));
+check('icône inconnue refusée', is_invalid(with(fn (&$d) => $d['tools'][0]['iconPreset'] = 'autre')));
+check('icône vide retirée des données', !array_key_exists('iconPreset', hub_validate(with(fn (&$d) => $d['tools'][0]['iconPreset'] = ''))[0]['tools'][0]));
 check('catégorie inconnue refusée', is_invalid(with(fn (&$d) => $d['tools'][0]['category'] = 'inconnue')));
 check('catégories en double refusées', is_invalid(with(fn (&$d) => $d['categories'][] = $d['categories'][0])));
 check('créations en double refusées', is_invalid(with(fn (&$d) => $d['tools'][] = $d['tools'][0])));
