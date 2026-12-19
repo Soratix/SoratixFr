@@ -72,7 +72,12 @@
           >
             <div class="card-body">
               <h3 class="card-title h4">{{ item.name }}</h3>
-              <SiteIcon :domain="item.iconDomain" :alt="''" class="mb-3 mx-auto" />
+              <SiteIcon
+                :domain="item.iconDomain"
+                :name="item.name"
+                :alt="''"
+                class="mb-3 mx-auto"
+              />
               <p class="card-text">{{ item.description }}</p>
 
               <div class="mb-2">
