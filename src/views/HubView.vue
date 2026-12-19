@@ -69,10 +69,12 @@ const pageIndex = computed(() => Math.max(0, PAGES.indexOf(active.value as (type
   height: 100%;
   padding-bottom: 4rem !important; /* l'emporte sur py-4 de Bootstrap */
   overflow-y: auto; /* seulement sur les écrans trop bas pour tout afficher */
-  /* Violet de l'accueil, avec un halo en haut pour garder l'ambiance du site. */
+  /* Violet de l'accueil, avec des halos pour garder l'ambiance du site. Chaque halo s'éteint
+     exactement au bord de la page (rayon vertical = distance au bord) : pendant la transition,
+     la jonction avec l'accueil, de la même couleur unie, reste invisible. */
   background:
-    radial-gradient(ellipse 70% 55% at 50% 0%, rgba(106, 13, 173, 0.32), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(106, 13, 173, 0.18), transparent 70%),
+    radial-gradient(ellipse 65% 38% at 50% 38%, rgba(106, 13, 173, 0.3), transparent 100%),
+    radial-gradient(ellipse 50% 28% at 50% 72%, rgba(106, 13, 173, 0.16), transparent 100%),
     #14102a;
 }
 
