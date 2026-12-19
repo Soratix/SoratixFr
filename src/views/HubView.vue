@@ -38,6 +38,9 @@ const pageIndex = computed(() => Math.max(0, PAGES.indexOf(active.value as (type
   position: fixed;
   inset: 0;
   overflow: hidden;
+  /* Fond propre à la scène : ne dépend pas de celui du body (qu'une extension de mode sombre
+     peut remplacer par du gris). */
+  background-color: #14102a;
 }
 
 .hub-track {
@@ -66,6 +69,11 @@ const pageIndex = computed(() => Math.max(0, PAGES.indexOf(active.value as (type
   height: 100%;
   padding-bottom: 4rem !important; /* l'emporte sur py-4 de Bootstrap */
   overflow-y: auto; /* seulement sur les écrans trop bas pour tout afficher */
+  /* Violet de l'accueil, avec un halo en haut pour garder l'ambiance du site. */
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgba(106, 13, 173, 0.32), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(106, 13, 173, 0.18), transparent 70%),
+    #14102a;
 }
 
 .hub-page :deep(.hero-section) {
